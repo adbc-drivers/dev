@@ -319,13 +319,41 @@
           "type": "object"
         },
         "extra-pypi-dependencies": {
-          "additionalProperties": true,
-          "description": "Additional dependencies to install for validation workflows. Specify as key-value pairs. Example:\n\n[validation.extra-pypi-dependencies]\npytest = \">=7,<8\"\nblack = \"*\"",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ValidationPyPIDependency"
+              }
+            ]
+          },
+          "description": "Additional dependencies to install for validation workflows. Specify as key-value pairs. Example:\n\n[validation.extra-pypi-dependencies]\nblack = \"*\"\nmypy = { version = \">=1\", test-packages = true }",
           "title": "Extra-Pypi-Dependencies",
           "type": "object"
         }
       },
       "title": "ValidationConfig",
+      "type": "object"
+    },
+    "ValidationPyPIDependency": {
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "test-packages": {
+          "default": false,
+          "title": "Test-Packages",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "version"
+      ],
+      "title": "ValidationPyPIDependency",
       "type": "object"
     }
   },

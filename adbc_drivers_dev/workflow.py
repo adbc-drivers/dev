@@ -86,7 +86,7 @@ def load_tool_versions() -> dict[str, str]:
     return versions
 
 
-def generate_workflows(args) -> int:
+def template_environment() -> jinja2.Environment:
     env = jinja2.Environment(
         loader=jinja2.PackageLoader("adbc_drivers_dev"),
         autoescape=jinja2.select_autoescape(),
@@ -100,6 +100,11 @@ def generate_workflows(args) -> int:
     env.globals["not_implemented"] = template_not_implemented
     env.globals["tool_versions"] = load_tool_versions()
 
+    return env
+
+
+def generate_workflows(args) -> int:
+    env = template_environment()
     config_path = args.repository / ".github/workflows/generate.toml"
     try:
         with config_path.open("rb") as f:
