@@ -259,6 +259,13 @@ class LangConfig(BaseModel):
         return data
 
 
+class ValidationPyPIDependency(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    version: str
+    test_packages: bool = Field(default=False, alias="test-packages")
+
+
 class ValidationConfig(BaseModel):
     """Configuration for validation workflows."""
 
@@ -281,15 +288,15 @@ black = "*\""""
         },
     )
 
-    extra_pypi_dependencies: dict[str, typing.Any] = Field(
+    extra_pypi_dependencies: dict[str, str | ValidationPyPIDependency] = Field(
         default_factory=dict,
         alias="extra-pypi-dependencies",
         json_schema_extra={
             "description": """Additional dependencies to install for validation workflows. Specify as key-value pairs. Example:
 
 [validation.extra-pypi-dependencies]
-pytest = ">=7,<8"
-black = "*\""""
+black = "*"
+mypy = { version = ">=1", test-packages = true }"""
         },
     )
 

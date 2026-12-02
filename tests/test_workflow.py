@@ -20,7 +20,7 @@ import tomlkit
 from pydantic import ValidationError
 
 from adbc_drivers_dev.generate import GenerateConfig, LangConfig, LangTestConfig
-from adbc_drivers_dev.workflow import latest_action_version
+from adbc_drivers_dev.workflow import latest_action_version, template_environment
 
 
 @pytest.mark.parametrize(
@@ -157,6 +157,26 @@ def test_params_secrets() -> None:
         "test": {"foo": "bar", "spam": "eggs", "fizz": "buzz"},
         "validate": {"foo": "bar", "spam": "eggs", "fizz": "buzz"},
     }
+
+
+def test_extra_pypi_dependencies_by_platform() -> None:
+    dependencies = {
+        "plain": ">=1",
+        "included": {"version": ">=2", "test-packages": True},
+        "excluded": {"version": ">=3", "test-packages": False},
+        "implicit": {"version": ">=4"},
+    }
+    config = GenerateConfig.model_validate(
+        {"validation": {"extra-pypi-dependencies": dependencies}}
+    )
+    template = template_environment().get_template("pixi.toml")
+    targets = tomlkit.parse(template.render(**config.to_dict()))["target"]
+    for platform in ["linux-64", "linux-aarch64", "osx-arm64", "win-64", "win-arm64"]:
+        packages = targets[platform]["pypi-dependencies"]
+        expected = {"included": ">=2"}
+        if platform != "win-arm64":
+            expected.update(plain=">=1", excluded=">=3", implicit=">=4")
+        assert {k: packages[k] for k in dependencies if k in packages} == expected
 
 
 def test_params_aws() -> None:
