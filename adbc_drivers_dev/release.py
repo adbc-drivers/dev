@@ -47,15 +47,13 @@ def main():
     print("Version:", version)
 
     # Figure out the previous tag so we can compute the changelog.
-    # Note that we don't use the Go semver, and we assume that there are no
-    # dev/other modifiers (which would be invalid here)
     repo = pygit2.Repository(root)
     tags = []
     for ref in repo.references:
         if ref.startswith(f"refs/tags/{prefix}"):
             tag = ref[len("refs/tags/") :]
             v = packaging.version.parse(tag[len(prefix) :])
-            if v.is_prerelease or v.is_devrelease:
+            if v.is_prerelease and not version.is_prerelease:
                 continue
             tags.append((tag, v))
 
