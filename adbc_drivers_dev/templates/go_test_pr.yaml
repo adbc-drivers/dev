@@ -95,7 +95,7 @@ jobs:
           echo "**Remote:** ${REPOSITORY}@${REF}" >> $GITHUB_STEP_SUMMARY
 
   test:
-    uses: adbc-drivers/<{repository}>/.github/workflows/<{lang}>_test.yaml@main # zizmor: ignore[unpinned-uses]
+    uses: $/.github/workflows/<{lang}>_test.yaml
     needs:
       - setup
     with:
