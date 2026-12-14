@@ -101,6 +101,11 @@ class LangValidateSpec(BaseModel):
         default="latest",
         description="version to pass to the validation suite",
     )
+    generate_docs: bool = Field(
+        alias="generate-docs",
+        default=True,
+        description="Generate documentation from this configuration's validation results. Disable to run validation without including its results in documentation.",
+    )
     environment: str | None = Field(
         default=None,
         description="Name of a GitHub Actions Environment to activate",

@@ -95,6 +95,7 @@ permissions:
 
 <% set has_test_platforms = ["linux_amd64", "macos_arm64", "windows_amd64"] | reject("in", lang_config.exclude_platforms) | list %>
 <% set run_tests = not lang_config.test.skip and has_test_platforms %>
+<% set generate_docs = not lang_config.validation.skip and (lang_config.validation.configs | selectattr("generate_docs") | list | length > 0) %>
 
 <% set stack_condition = none %>
 <% if not release %>
@@ -380,7 +381,7 @@ jobs:
         include:
           # I think we only need to test one platform, but we can change that later
 <% for config in lang_config.validation.configs %>
-          - { platform: linux, arch: amd64, runner: ubuntu-latest, service_name: "<{config.service_name}>", vendor_version: "<{config.vendor_version}>", environment: <% if config.environment %>"<{config.environment}>"<% else %>null<% endif %>, aws: <{ "true" if config.aws else "false" }>, azure: <{ "true" if config.azure else "false" }>, gcloud: <{ "true" if config.gcloud else "false" }> }
+          - { platform: linux, arch: amd64, runner: ubuntu-latest, service_name: "<{config.service_name}>", vendor_version: "<{config.vendor_version}>", generate_docs: <{ "true" if config.generate_docs else "false" }>, environment: <% if config.environment %>"<{config.environment}>"<% else %>null<% endif %>, aws: <{ "true" if config.aws else "false" }>, azure: <{ "true" if config.azure else "false" }>, gcloud: <{ "true" if config.gcloud else "false" }> }
 <% endfor %>
     environment: ${{ matrix.environment }}
     permissions:
@@ -599,16 +600,19 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: validation-report-${{ matrix.vendor_version }}
+          # Only validation-report-* artifacts are used for combined docs.
+          name: ${{ matrix.generate_docs && 'validation-report' || 'validation-only-report' }}-${{ matrix.vendor_version }}
           path: "<{ lang_subdir }>/validation-report-${{ matrix.vendor_version }}.xml"
           retention-days: 7
 
       - name: Generate docs
+        if: matrix.generate_docs
         working-directory: <{ lang_subdir }>
         run: |
           pixi run gendocs --output generated
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: matrix.generate_docs
         with:
           name: docs-${{ matrix.vendor_version }}
           path: "<{ lang_subdir }>/generated/<{driver}>.md"
@@ -872,7 +876,7 @@ jobs:
           path: ~/packages
           retention-days: 7
 
-<% if not lang_config.validation.skip %>
+<% if generate_docs %>
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           pattern: "validation-report-*"
@@ -1070,7 +1074,7 @@ jobs:
           name: "all-packages"
           path: "~/packages"
 
-<% if not lang_config.validation.skip %>
+<% if generate_docs %>
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: "docs"

@@ -221,6 +221,12 @@
           "title": "Vendor-Version",
           "type": "string"
         },
+        "generate-docs": {
+          "default": true,
+          "description": "Generate documentation from this configuration's validation results. Disable to run validation without including its results in documentation.",
+          "title": "Generate-Docs",
+          "type": "boolean"
+        },
         "environment": {
           "anyOf": [
             {
