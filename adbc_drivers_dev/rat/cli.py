@@ -15,8 +15,10 @@
 import argparse
 import fnmatch
 import io
+import os
 import re
 import subprocess
+import sys
 import tarfile
 import tempfile
 import xml.etree.ElementTree as ET
@@ -26,6 +28,30 @@ import platformdirs
 import requests
 
 RAT_VERSION = "0.16.1"
+
+
+def _rat_cache_dir():
+    if os.environ.get("PRE_COMMIT") == "1" and sys.prefix != sys.base_prefix:
+        return Path(sys.prefix) / "share" / "adbc-drivers-dev"
+    return Path(platformdirs.user_cache_dir("adbc-drivers-dev", "ADBC Driver Foundry"))
+
+
+def _get_rat_jar():
+    cache_dir = _rat_cache_dir()
+    cache_dir.mkdir(parents=True, exist_ok=True)
+
+    rat_path = cache_dir / f"apache-rat-{RAT_VERSION}.jar"
+    if not rat_path.is_file():
+        url = f"https://repo1.maven.org/maven2/org/apache/rat/apache-rat/{RAT_VERSION}/apache-rat-{RAT_VERSION}.jar"
+        with requests.get(url, stream=True) as response:
+            response.raise_for_status()
+            with tempfile.TemporaryDirectory(dir=cache_dir) as scratch:
+                download = Path(scratch) / rat_path.name
+                with download.open("wb") as sink:
+                    for chunk in response.iter_content(chunk_size=8192):
+                        sink.write(chunk)
+                download.replace(rat_path)
+    return rat_path
 
 
 def main():
@@ -39,24 +65,7 @@ def main():
     # ------------------------------------------------------------
     # Download RAT if not present
     # ------------------------------------------------------------
-    cache_dir = Path(
-        platformdirs.user_cache_dir("adbc-drivers-dev", "ADBC Driver Foundry")
-    )
-    cache_dir.mkdir(parents=True, exist_ok=True)
-
-    rat_path = cache_dir / f"apache-rat-{RAT_VERSION}.jar"
-    if not rat_path.is_file():
-        url = f"https://repo1.maven.org/maven2/org/apache/rat/apache-rat/{RAT_VERSION}/apache-rat-{RAT_VERSION}.jar"
-        with requests.get(url, stream=True) as response:
-            response.raise_for_status()
-            try:
-                with rat_path.open("wb") as sink:
-                    for chunk in response.iter_content(chunk_size=8192):
-                        sink.write(chunk)
-            except Exception:
-                rat_path.unlink(missing_ok=True)
-                raise
-
+    rat_path = _get_rat_jar()
     print("Using Apache RAT:", rat_path)
 
     # ------------------------------------------------------------
