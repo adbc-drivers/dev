@@ -380,6 +380,12 @@ class MakeConfig(BaseModel):
         description="Checks to perform on the built driver",
     )
 
+    macos_deployment_target: str = Field(
+        default="13.0",
+        alias="macos-deployment-target",
+        description="macOS deployment target for builds and binary compatibility checks",
+    )
+
     @property
     def build_container(self) -> str:
         toolchain = (
@@ -391,7 +397,7 @@ class MakeConfig(BaseModel):
 
     def build_plan(self, config: MakeEnv) -> MakePlan:
         docker_container = self.build_container if config.use_docker else None
-        env_vars = default_build_env(config)
+        env_vars = default_build_env(config, self.macos_deployment_target)
 
         if isinstance(self.lang, LangGo):
             module_path = Path(self.lang.go_mod_path or ".")
@@ -551,14 +557,14 @@ class MakeConfig(BaseModel):
         )
 
 
-def default_build_env(config: MakeEnv) -> dict[str, str]:
+def default_build_env(config: MakeEnv, macos_deployment_target: str) -> dict[str, str]:
     env = {}
     if config.target_platform == "macos":
-        # We target macOS 13 (Ventura) because Go 1.27 requires that as a baseline
+        # We default to macOS 13 (Ventura) because Go 1.27 requires that as a baseline
         # - https://clang.llvm.org/docs/ClangCommandLineReference.html#cmdoption-clang-mmacos-version-min
         # - https://doc.rust-lang.org/nightly/rustc/platform-support/apple-darwin.html#os-version
-        env["MACOSX_DEPLOYMENT_TARGET"] = "13.0"
-        env["CGO_CFLAGS"] = "-mmacos-version-min=13.0"
-        env["CGO_LDFLAGS"] = "-mmacos-version-min=13.0"
+        env["MACOSX_DEPLOYMENT_TARGET"] = macos_deployment_target
+        env["CGO_CFLAGS"] = f"-mmacos-version-min={macos_deployment_target}"
+        env["CGO_LDFLAGS"] = f"-mmacos-version-min={macos_deployment_target}"
 
     return env

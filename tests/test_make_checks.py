@@ -359,27 +359,31 @@ def test_check_linux_libc_requirement() -> None:
         make_checks.check_linux_libc_requirement([], "unknown")
 
 
+@pytest.mark.parametrize("target,minos", [("13.0", "14.0"), ("14.0", "15.0")])
 def test_check_macos_rejects_new_deployment_target(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, target: str, minos: str
 ) -> None:
     monkeypatch.setattr(
         make_checks.subprocess,
         "check_output",
-        lambda *args, **kwargs: "      minos 14.0\n",
+        lambda *args, **kwargs: f"      minos {minos}\n",
     )
-    with pytest.raises(RuntimeError, match="macOS 14.0"):
-        make_checks._check_macos_deployment_target(Path("driver.dylib"))
+    with pytest.raises(RuntimeError, match=f"macOS {minos} but {target}"):
+        make_checks._check_macos_deployment_target(Path("driver.dylib"), target)
 
 
+@pytest.mark.parametrize(
+    "target,minos", [("13.0", "13.0"), ("14.0", "13.0"), ("14.0", "14.0")]
+)
 def test_check_macos_accepts_supported_deployment_target(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, target: str, minos: str
 ) -> None:
     monkeypatch.setattr(
         make_checks.subprocess,
         "check_output",
-        lambda *args, **kwargs: "      minos 13.0\n",
+        lambda *args, **kwargs: f"      minos {minos}\n",
     )
-    make_checks._check_macos_deployment_target(Path("driver.dylib"))
+    make_checks._check_macos_deployment_target(Path("driver.dylib"), target)
 
 
 def test_additional_exported_symbols() -> None:
