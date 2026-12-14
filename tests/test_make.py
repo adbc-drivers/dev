@@ -379,10 +379,19 @@ def test_rust_macos_arm64(rust_driver_root: tuple[Path, Path]) -> None:
     )
     assert plan.docker_container is None
 
-    make_config = MakeConfig(
-        driver="foobar", lang=LangRust(lang="rust", features=["foobar"])
+    make_config = MakeConfig.model_validate(
+        {
+            "driver": "foobar",
+            "lang": {"lang": "rust", "features": ["foobar"]},
+            "macos-deployment-target": "14.0",
+        }
     )
     plan = make_config.build_plan(config)
+    assert plan.env_vars == {
+        "CGO_CFLAGS": "-mmacos-version-min=14.0",
+        "CGO_LDFLAGS": "-mmacos-version-min=14.0",
+        "MACOSX_DEPLOYMENT_TARGET": "14.0",
+    }
     assert plan.commands == [["cargo", "build", "--release", "--features", "foobar"]]
 
     config.debug = True

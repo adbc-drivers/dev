@@ -375,7 +375,7 @@ def _check_linux(make_env: MakeEnv, make_config: MakeConfig, binary: Path) -> No
     )
 
 
-def _check_macos_deployment_target(binary: Path) -> None:
+def _check_macos_deployment_target(binary: Path, target: str) -> None:
     output = subprocess.check_output(["otool", "-l", str(binary)], text=True)
     minos = None
     for line in output.splitlines():
@@ -388,7 +388,7 @@ def _check_macos_deployment_target(binary: Path) -> None:
         raise RuntimeError("Could not determine minimum macOS version")
 
     version = packaging.version.Version(minos)
-    max_version = packaging.version.Version("13.0")
+    max_version = packaging.version.Version(target)
     if version > max_version:
         raise RuntimeError(
             f"{binary} requires macOS {version} but {max_version} was expected at most"
@@ -401,7 +401,7 @@ def _check_macos(make_config: MakeConfig, binary: Path) -> None:
     exported_symbols = _extract_exported_macos_symbols(symbols)
     check_required_symbols(make_config, exported_symbols, binary, make_config.driver)
     check_disallowed_symbols(make_config, exported_symbols, binary, make_config.driver)
-    _check_macos_deployment_target(binary)
+    _check_macos_deployment_target(binary, make_config.macos_deployment_target)
     allowed_dependencies = _MACOS_RUNTIME_DEPENDENCIES | set(
         make_config.additional_runtime_dependencies.get("macos", [])
     )
