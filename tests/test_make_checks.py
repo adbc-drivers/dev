@@ -296,7 +296,7 @@ def test_extract_windows_dependencies() -> None:
 
 def test_check_windows_runtime_dependencies() -> None:
     make_checks.check_runtime_dependencies(
-        make_checks._WINDOWS_RUNTIME_DEPENDENCIES,
+        {"MSVCP140_1.DLL", "MSVCP140_ATOMIC_WAIT.DLL"},
         Path("driver.dll"),
         make_checks._WINDOWS_RUNTIME_DEPENDENCIES,
     )
