@@ -59,26 +59,6 @@ jobs:
   shared libraries for each platform/architecture.
 - `validate.yaml`: run the validation suite.
 
-#### Validation without documentation
-
-Each configuration in `.github/workflows/generate.toml` generates documentation
-by default. Set `generate_docs = false` to keep running validation without
-publishing its results as documentation:
-
-```toml
-[[lang.go.validation.configs]]
-service_name = "mariadb"
-vendor_version = "mariadb"
-generate_docs = false
-```
-
-Run `adbc-gen-workflow generate .` to regenerate the workflows. The configuration's
-test report remains available as a `validation-only-report-*` artifact, while
-documentation generation and upload are skipped. Combined documentation only uses
-the other configurations' `validation-report-*` artifacts. If every configuration
-disables documentation, combined documentation and its release download are also
-skipped.
-
 ### Utility Scripts
 
 You can `pip install .` to install the utility scripts.  This should be done

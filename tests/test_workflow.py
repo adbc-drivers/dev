@@ -13,25 +13,14 @@
 # limitations under the License.
 
 import json
-from argparse import Namespace
 from pathlib import Path
 
 import pytest
 import tomlkit
 from pydantic import ValidationError
-from ruamel.yaml import YAML
 
-from adbc_drivers_dev.generate import (
-    GenerateConfig,
-    LangConfig,
-    LangTestConfig,
-    LangValidateSpec,
-)
-from adbc_drivers_dev.workflow import (
-    generate_workflows,
-    latest_action_version,
-    template_environment,
-)
+from adbc_drivers_dev.generate import GenerateConfig, LangConfig, LangTestConfig
+from adbc_drivers_dev.workflow import latest_action_version, template_environment
 
 
 @pytest.mark.parametrize(
@@ -306,97 +295,6 @@ def test_validation_config_alias() -> None:
     )
     assert config.validation.extra_dependencies == {}
     assert config.validation.extra_pypi_dependencies == {"mypy": ">=1.0"}
-
-
-@pytest.mark.parametrize("key", ["generate-docs", "generate_docs"])
-def test_validation_generate_docs_config(key: str) -> None:
-    assert LangValidateSpec().generate_docs is True
-    config = LangValidateSpec.model_validate({key: False})
-    assert config.generate_docs is False
-    assert config.model_dump(by_alias=True)["generate-docs"] is False
-
-
-@pytest.mark.parametrize("lang", ["go", "rust", "script"])
-@pytest.mark.parametrize(
-    "generate_docs",
-    [(None, None), (None, False), (False, False)],
-    ids=["default", "mixed", "disabled"],
-)
-def test_validation_generate_docs_workflows(tmp_path, lang, generate_docs) -> None:
-    configs = []
-    for vendor, enabled in zip(["mysql", "mariadb"], generate_docs):
-        spec = {"vendor_version": vendor}
-        if enabled is not None:
-            spec["generate_docs"] = enabled
-        configs.append(spec)
-
-    config_path = tmp_path / ".github/workflows/generate.toml"
-    config_path.parent.mkdir(parents=True)
-    config_path.write_text(
-        tomlkit.dumps(
-            {
-                "driver": "mysql",
-                "lang": {lang: {"validation": {"configs": configs}}},
-            }
-        )
-    )
-    subdir = "src" if lang == "script" else lang
-    driver_root = tmp_path / subdir
-    driver_root.mkdir()
-    (driver_root / "license.tpl").touch()
-    assert generate_workflows(Namespace(repository=tmp_path)) == 0
-
-    expected = [enabled is not False for enabled in generate_docs]
-    for workflow_name in ["test", "release"]:
-        path = tmp_path / f".github/workflows/{lang}_{workflow_name}.yaml"
-        jobs = YAML(typ="safe").load(path.read_text())["jobs"]
-        matrix = jobs["validate"]["strategy"]["matrix"]["include"]
-        assert [entry["generate_docs"] for entry in matrix] == expected
-
-        steps = jobs["validate"]["steps"]
-        validate = next(step for step in steps if step.get("name") == "Validate")
-        assert "generate_docs" not in validate.get("if", "")
-        report = next(
-            step
-            for step in steps
-            if step.get("with", {}).get("path")
-            == f"{subdir}/validation-report-${{{{ matrix.vendor_version }}}}.xml"
-        )
-        assert "if" not in report
-        assert report["with"]["name"] == (
-            "${{ matrix.generate_docs && 'validation-report' || "
-            "'validation-only-report' }}-${{ matrix.vendor_version }}"
-        )
-        docs = next(step for step in steps if step.get("name") == "Generate docs")
-        assert docs["if"] == "matrix.generate_docs"
-        upload = next(
-            step
-            for step in steps
-            if step.get("with", {}).get("name") == "docs-${{ matrix.vendor_version }}"
-        )
-        assert upload["if"] == "matrix.generate_docs"
-
-        package_steps = jobs["package"]["steps"]
-        combined = [
-            step
-            for step in package_steps
-            if step.get("name") == "Generate combined docs"
-        ]
-        reports = [
-            step
-            for step in package_steps
-            if step.get("with", {}).get("pattern") == "validation-report-*"
-        ]
-        uploads = [
-            step for step in package_steps if step.get("with", {}).get("name") == "docs"
-        ]
-        downloads = [
-            step
-            for step in jobs["release"]["steps"]
-            if step.get("with", {}).get("name") == "docs"
-        ]
-        for documentation_steps in [combined, reports, uploads, downloads]:
-            assert len(documentation_steps) == int(any(expected))
 
 
 def test_params_aws_and_gcloud() -> None:
