@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import argparse
 import json
 from pathlib import Path
 
@@ -20,7 +21,11 @@ import tomlkit
 from pydantic import ValidationError
 
 from adbc_drivers_dev.generate import GenerateConfig, LangConfig, LangTestConfig
-from adbc_drivers_dev.workflow import latest_action_version, template_environment
+from adbc_drivers_dev.workflow import (
+    generate_workflows,
+    latest_action_version,
+    template_environment,
+)
 
 
 @pytest.mark.parametrize(
@@ -402,3 +407,32 @@ def test_test_timeout_config() -> None:
 def test_test_timeout_invalid(timeout) -> None:
     with pytest.raises(ValidationError):
         LangTestConfig.model_validate({"timeout-minutes": timeout})
+
+
+@pytest.mark.parametrize(
+    ("secrets", "key", "expected"),
+    [
+        (
+            {"token": "TOKEN"},
+            None,
+            "${{ inputs.ref || github.ref }}-${{ github.workflow }}",
+        ),
+        ({}, None, "${{ github.ref }}-${{ github.workflow }}"),
+        ({"token": "TOKEN"}, "shared", "shared"),
+    ],
+)
+def test_workflow_concurrency(tmp_path, secrets, key, expected):
+    workflows = tmp_path / ".github/workflows"
+    workflows.mkdir(parents=True)
+    config = {"lang": {"go": True}, "secrets": secrets}
+    if key:
+        config["concurrency-key"] = key
+    (workflows / "generate.toml").write_text(tomlkit.dumps(config))
+    (tmp_path / "go").mkdir()
+    (tmp_path / "go/license.tpl").touch()
+
+    assert generate_workflows(argparse.Namespace(repository=tmp_path)) == 0
+    prefix = "  group: ${{ github.repository }}-"
+    assert prefix + expected in (workflows / "go_test.yaml").read_text().splitlines()
+    release = key or "${{ github.ref }}-${{ github.workflow }}"
+    assert prefix + release in (workflows / "go_release.yaml").read_text().splitlines()
