@@ -81,6 +81,8 @@ concurrency:
   # Effectively prevents parallel tests - usually used for cloud workflows
   # Not necessary if you use environments + manual approval + trust the manual approval
   group: ${{ github.repository }}-<{concurrency_key}>
+<% elif not release and secrets["all"] %>
+  group: ${{ github.repository }}-${{ inputs.ref || github.ref }}-${{ github.workflow }}
 <% else %>
   group: ${{ github.repository }}-${{ github.ref }}-${{ github.workflow }}
 <% endif %>
