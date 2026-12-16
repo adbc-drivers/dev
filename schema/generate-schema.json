@@ -272,6 +272,13 @@
           "title": "Skip",
           "type": "boolean"
         },
+        "max-parallel": {
+          "default": 4,
+          "description": "Maximum number of validation matrix jobs to run in parallel.",
+          "exclusiveMinimum": 0,
+          "title": "Max-Parallel",
+          "type": "integer"
+        },
         "configs": {
           "description": "A list of configurations to run the validation suite with. Each configuration will be run in a separate job",
           "items": {

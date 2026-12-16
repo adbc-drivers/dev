@@ -137,6 +137,13 @@ class LangValidationConfig(BaseModel):
         default=False,
         description="Whether to skip the validation suite in CI (this should only be used temporarily while setting up a driver)",
     )
+    max_parallel: int = Field(
+        default=4,
+        alias="max-parallel",
+        strict=True,
+        gt=0,
+        description="Maximum number of validation matrix jobs to run in parallel.",
+    )
     configs: list[LangValidateSpec] = Field(
         default_factory=lambda: [LangValidateSpec()],
         description="A list of configurations to run the validation suite with. Each configuration will be run in a separate job",
