@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 import tomlkit
 from pydantic import ValidationError
+from ruamel.yaml import YAML
 
 from adbc_drivers_dev.generate import GenerateConfig, LangConfig, LangTestConfig
 from adbc_drivers_dev.workflow import (
@@ -407,6 +408,33 @@ def test_test_timeout_config() -> None:
 def test_test_timeout_invalid(timeout) -> None:
     with pytest.raises(ValidationError):
         LangTestConfig.model_validate({"timeout-minutes": timeout})
+
+
+@pytest.mark.parametrize("lang", ["go", "rust"])
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [({}, 4), ({"max-parallel": 1}, 1), ({"max_parallel": 2}, 2)],
+)
+def test_validation_max_parallel(tmp_path, lang, options, expected):
+    workflows = tmp_path / ".github/workflows"
+    workflows.mkdir(parents=True)
+    config = {"lang": {lang: {"validation": options}}}
+    (workflows / "generate.toml").write_text(tomlkit.dumps(config))
+    (tmp_path / lang).mkdir()
+    (tmp_path / lang / "license.tpl").touch()
+
+    assert generate_workflows(argparse.Namespace(repository=tmp_path)) == 0
+    for kind in ("test", "release"):
+        workflow = YAML(typ="safe").load(workflows / f"{lang}_{kind}.yaml")
+        assert workflow["jobs"]["validate"]["strategy"]["max-parallel"] == expected
+
+
+@pytest.mark.parametrize("value", [0, -1, "1", 1.5, 1.0, True, None])
+def test_validation_max_parallel_invalid(value):
+    with pytest.raises(ValidationError):
+        GenerateConfig.model_validate(
+            {"lang": {"go": {"validation": {"max-parallel": value}}}}
+        )
 
 
 @pytest.mark.parametrize(

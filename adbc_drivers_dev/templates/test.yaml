@@ -378,7 +378,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: true
-      max-parallel: 4
+      max-parallel: <{lang_config.validation.max_parallel}>
       matrix:
         include:
           # I think we only need to test one platform, but we can change that later
