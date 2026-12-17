@@ -932,11 +932,21 @@ jobs:
     environment: <{lang_config.test_packages.environment}>
 <% endif %>
     steps:
-      # for now, install dbc from main
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+      - uses: columnar-tech/setup-dbc@529191f71a8f9364377f7142a7748e58c5116024  # v1.0.3
+        if: matrix.platform != 'windows' || matrix.arch != 'arm64'
         with:
-          cache: <{"false" if release else "true"}>
+          skip-drivers: 'true'
+
+      # dbc needs to match the driver architecture, but releases lack Windows ARM64 binaries.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        if: matrix.platform == 'windows' && matrix.arch == 'arm64'
+        with:
+          cache: false
           go-version: 'stable'
+      - name: Build dbc for Windows ARM64
+        if: matrix.platform == 'windows' && matrix.arch == 'arm64'
+        run: go install github.com/columnar-tech/dbc/cmd/dbc@main
+
       - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e  # v0.11.3
         with:
           pixi-version: <{tool_versions["pixi"]}>
@@ -948,15 +958,10 @@ jobs:
       - name: install package
         # dbc uses the filename as the driver name
         run: |
-          echo "Installing dbc"
-          git clone --depth 1 https://github.com/columnar-tech/dbc
-          cd dbc
-          go build ./cmd/dbc
-          echo "Installed dbc"
           ls -laR ~/packages
           driver_pkg=$(find ~/packages -name '*_${{ matrix.platform }}_${{ matrix.arch }}_*.tar.gz')
           echo "Installing ${driver_pkg}"
-          ./dbc install --no-verify "${driver_pkg}"
+          dbc install --no-verify "${driver_pkg}"
           echo "Installed ${driver_pkg}"
 <% if release or not secrets["all"] %>
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
