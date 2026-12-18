@@ -196,7 +196,7 @@ jobs:
           components: "clippy"
 <% endif %>
 
-      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e  # v0.11.3
+      - uses: prefix-dev/setup-pixi@d1af373bdf6d2a003fc7eb787cdc422fc85ab0aa  # v0.11.4
         with:
           pixi-version: <{tool_versions["pixi"]}>
           run-install: false
@@ -452,7 +452,7 @@ jobs:
           components: "clippy"
 <% endif %>
 
-      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e  # v0.11.3
+      - uses: prefix-dev/setup-pixi@d1af373bdf6d2a003fc7eb787cdc422fc85ab0aa  # v0.11.4
         with:
           pixi-version: <{tool_versions["pixi"]}>
           run-install: false
@@ -718,7 +718,7 @@ jobs:
           components: "clippy"
 <% endif %>
 
-      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e  # v0.11.3
+      - uses: prefix-dev/setup-pixi@d1af373bdf6d2a003fc7eb787cdc422fc85ab0aa  # v0.11.4
         with:
           pixi-version: <{tool_versions["pixi"]}>
           run-install: false
@@ -833,7 +833,7 @@ jobs:
           components: "clippy"
 <% endif %>
 
-      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e  # v0.11.3
+      - uses: prefix-dev/setup-pixi@d1af373bdf6d2a003fc7eb787cdc422fc85ab0aa  # v0.11.4
         with:
           pixi-version: <{tool_versions["pixi"]}>
           run-install: false
@@ -947,7 +947,7 @@ jobs:
         if: matrix.platform == 'windows' && matrix.arch == 'arm64'
         run: go install github.com/columnar-tech/dbc/cmd/dbc@main
 
-      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e  # v0.11.3
+      - uses: prefix-dev/setup-pixi@d1af373bdf6d2a003fc7eb787cdc422fc85ab0aa  # v0.11.4
         with:
           pixi-version: <{tool_versions["pixi"]}>
           run-install: false
@@ -1071,7 +1071,7 @@ jobs:
           submodules: 'recursive'
 <% endif %>
 
-      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e  # v0.11.3
+      - uses: prefix-dev/setup-pixi@d1af373bdf6d2a003fc7eb787cdc422fc85ab0aa  # v0.11.4
         with:
           pixi-version: <{tool_versions["pixi"]}>
           run-install: false
