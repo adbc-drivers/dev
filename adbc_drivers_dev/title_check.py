@@ -65,7 +65,7 @@ def path_components(root: Path) -> AllowedComponents:
     def _pred(component: str) -> bool:
         # Check if the component is a valid file or directory in the repo
         path = root / component
-        return path.is_dir()
+        return path.is_dir() or path.is_file()
 
     return _pred
 
