@@ -63,7 +63,7 @@ def any_components() -> AllowedComponents:
 
 def path_components(root: Path) -> AllowedComponents:
     def _pred(component: str) -> bool:
-        # Check if the component is a valid file or directory in the repo
+        # Check if the component is a valid directory in the repo
         path = root / component
         return path.is_dir()
 
@@ -120,8 +120,8 @@ def matches_commit_format(
                     )
                 elif not allowed_component(component):
                     reasons.append(
-                        "Invalid component: must reference a file "
-                        f"or directory in the repo: {component}"
+                        "Invalid component: must reference a directory "
+                        f"in the repo: {component}"
                     )
 
     delimiter = m.group(4)
